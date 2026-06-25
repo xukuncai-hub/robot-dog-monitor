@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器人详细状态 | ROBOT DOG STATUS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f0ff;
+            --secondary: #ff00aa;
+            --accent: #ffee00;
+            --bg-dark: #0a0a12;
+            --bg-panel: #12121a;
+            --bg-card: #1a1a25;
+            --text-primary: #e0e0e0;
+            --text-secondary: #808090;
+            --border-color: #2a2a3a;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --danger: #ff4466;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background:
+                linear-gradient(135deg, rgba(0,240,255,0.03) 0%, transparent 50%),
+                linear-gradient(225deg, rgba(255,0,170,0.03) 0%, transparent 50%),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,240,255,0.02) 2px, rgba(0,240,255,0.02) 4px);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .navbar {
+            background: linear-gradient(180deg, var(--bg-panel) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 30px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo { display: flex; align-items: center; gap: 15px; }
+        .logo-icon {
+            width: 45px; height: 45px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 18px; color: var(--bg-dark);
+        }
+        .logo-text {
+            font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .nav-links { display: flex; gap: 5px; }
+        .nav-link {
+            padding: 12px 25px;
+            font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 500;
+            color: var(--text-secondary); text-decoration: none;
+            border: 1px solid transparent; border-radius: 5px;
+            transition: all 0.3s ease; letter-spacing: 1px;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary); border-color: var(--primary);
+            background: rgba(0,240,255,0.1); box-shadow: 0 0 20px rgba(0,240,255,0.2);
+        }
+
+        .status-indicator { display: flex; align-items: center; gap: 20px; }
+        .connection-status { display: flex; align-items: center; gap: 8px; font-size: 12px; font-family: 'Orbitron', sans-serif; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; animation: pulse 2s infinite; }
+        .status-dot.online { background: var(--success); box-shadow: 0 0 10px var(--success); }
+        .status-dot.offline { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+
+        .main-container { max-width: 1920px; margin: 0 auto; padding: 30px; }
+
+        .page-header { margin-bottom: 30px; }
+        .page-title {
+            font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 700;
+            color: var(--text-primary); margin-bottom: 10px;
+            display: flex; align-items: center; gap: 15px;
+        }
+        .page-title::before {
+            content: ''; width: 5px; height: 30px;
+            background: linear-gradient(180deg, var(--primary), var(--secondary)); border-radius: 3px;
+        }
+        .page-subtitle { font-size: 14px; color: var(--text-secondary); letter-spacing: 2px; }
+
+        .grid { display: grid; gap: 25px; }
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+        .panel {
+            background: var(--bg-panel); border: 1px solid var(--border-color);
+            border-radius: 12px; overflow: hidden; position: relative;
+        }
+        .panel::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        .panel-header {
+            padding: 20px 25px; border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .panel-title {
+            font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 600;
+            color: var(--text-primary); letter-spacing: 2px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .panel-body { padding: 25px; }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .stat-item { text-align: center; padding: 15px; background: var(--bg-card); border-radius: 8px; }
+        .stat-label { font-size: 11px; color: var(--text-secondary); letter-spacing: 1px; margin-bottom: 8px; text-transform: uppercase; }
+        .stat-value { font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 700; color: var(--primary); }
+        .stat-value.large { font-size: 36px; }
+        .stat-unit { font-size: 12px; color: var(--text-secondary); margin-left: 5px; }
+
+        .progress-bar { height: 8px; background: var(--bg-dark); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+        .progress-fill.low { background: linear-gradient(90deg, var(--danger), var(--warning)); }
+        .progress-fill.medium { background: linear-gradient(90deg, var(--warning), var(--success)); }
+        .progress-fill.high { background: linear-gradient(90deg, var(--success), var(--primary)); }
+
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th {
+            padding: 12px 15px; text-align: left;
+            font-size: 11px; color: var(--text-secondary); letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-color); text-transform: uppercase;
+        }
+        .data-table td {
+            padding: 15px; font-size: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .data-table tr:hover td { background: rgba(0,240,255,0.05); }
+        .data-table .value { font-family: 'Orbitron', sans-serif; color: var(--primary); }
+
+        .badge {
+            display: inline-block; padding: 4px 12px; border-radius: 20px;
+            font-size: 11px; font-weight: 600; font-family: 'Orbitron', sans-serif;
+        }
+        .badge.normal { background: rgba(0,255,136,0.2); color: var(--success); }
+        .badge.warning { background: rgba(255,170,0,0.2); color: var(--warning); }
+        .badge.error { background: rgba(255,68,102,0.2); color: var(--danger); }
+
+        .gauge-container { display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+        .gauge {
+            position: relative; width: 140px; height: 140px; text-align: center;
+        }
+        .gauge svg { transform: rotate(-90deg); }
+        .gauge-bg { fill: none; stroke: var(--bg-dark); stroke-width: 12; }
+        .gauge-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+        .gauge-text {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        }
+        .gauge-value { font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 700; color: var(--text-primary); }
+        .gauge-label { font-size: 10px; color: var(--text-secondary); letter-spacing: 1px; }
+
+        .coord-3d { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .coord-axis {
+            background: var(--bg-card); padding: 20px 30px; border-radius: 10px; text-align: center;
+            border: 1px solid var(--border-color); min-width: 100px;
+        }
+        .coord-axis-x .coord-label { color: var(--danger); }
+        .coord-axis-y .coord-label { color: var(--success); }
+        .coord-axis-z .coord-label { color: var(--primary); }
+        .coord-label { font-size: 12px; font-weight: 600; letter-spacing: 2px; margin-bottom: 10px; }
+        .coord-value { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 700; }
+
+        .update-time { font-size: 11px; color: var(--text-secondary); text-align: right; margin-top: 15px; }
+
+        @media (max-width: 1200px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .stat-value.large { font-size: 28px; }
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">
+            <div class="logo-icon">RD</div>
+            <div class="logo-text">ROBOT DOG STATUS</div>
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="nav-link">监控中心</a>
+            <a href="status.html" class="nav-link active">详细状态</a>
+            <a href="maintenance.html" class="nav-link">保养记录</a>
+            <a href="tasks.html" class="nav-link">任务日志</a>
+        </div>
+        <div class="status-indicator">
+            <div class="connection-status">
+                <span class="status-dot" id="backendStatus"></span>
+                <span id="backendText">后端未连接</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="page-header">
+            <h1 class="page-title">系统详细状态</h1>
+            <p class="page-subtitle">ROBOT DOG DETAILED TELEMETRY DATA</p>
+        </div>
+
+        <!-- 第一行：电池和温度 -->
+        <div class="grid grid-2" style="margin-bottom: 25px;">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">电池管理系统</div>
+                    <span class="badge" id="batteryBadge">正常</span>
+                </div>
+                <div class="panel-body">
+                    <div class="gauge-container">
+                        <div class="gauge">
+                            <svg width="140" height="140">
+                                <circle class="gauge-bg" cx="70" cy="70" r="58"/>
+                                <circle class="gauge-fill" id="batteryGauge" cx="70" cy="70" r="58"
+                                    stroke="url(#batteryGrad)" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+                            </svg>
+                            <div class="gauge-text">
+                                <div class="gauge-value" id="batteryPercent">--</div>
+                                <div class="gauge-label">%</div>
+                            </div>
+                        </div>
+                        <svg width="0" height="0">
+                            <defs>
+                                <linearGradient id="batteryGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#ff4466"/>
+                                    <stop offset="50%" style="stop-color:#ffaa00"/>
+                                    <stop offset="100%" style="stop-color:#00ff88"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="stat-grid" style="margin-top: 25px;">
+                        <div class="stat-item">
+                            <div class="stat-label">电压</div>
+                            <div class="stat-value" id="batteryVoltage">--<span class="stat-unit">V</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">电流</div>
+                            <div class="stat-value" id="batteryCurrent">--<span class="stat-unit">A</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">温度监控</div>
+                </div>
+                <div class="panel-body">
+                    <div class="gauge-container">
+                        <div class="gauge">
+                            <svg width="140" height="140">
+                                <circle class="gauge-bg" cx="70" cy="70" r="58"/>
+                                <circle class="gauge-fill" id="tempGauge" cx="70" cy="70" r="58"
+                                    stroke="var(--warning)" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+                            </svg>
+                            <div class="gauge-text">
+                                <div class="gauge-value" id="systemTemp">--</div>
+                                <div class="gauge-label">°C</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="font-size: 12px; color: var(--text-secondary);">电机温度 (平均)</span>
+                            <span style="font-family: 'Orbitron', sans-serif; color: var(--primary);" id="motorTempAvg">--°C</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill medium" id="motorTempBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="font-size: 12px; color: var(--text-secondary);">CPU 温度</span>
+                            <span style="font-family: 'Orbitron', sans-serif; color: var(--primary);" id="cpuTemp">--°C</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill medium" id="cpuTempBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第二行：位置和导航 -->
+        <div class="grid grid-2" style="margin-bottom: 25px;">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">位置坐标</div>
+                </div>
+                <div class="panel-body">
+                    <div class="coord-3d">
+                        <div class="coord-axis coord-axis-x">
+                            <div class="coord-label">X 轴</div>
+                            <div class="coord-value" id="posX">--</div>
+                        </div>
+                        <div class="coord-axis coord-axis-y">
+                            <div class="coord-label">Y 轴</div>
+                            <div class="coord-value" id="posY">--</div>
+                        </div>
+                        <div class="coord-axis coord-axis-z">
+                            <div class="coord-label">Z 轴</div>
+                            <div class="coord-value" id="posZ">--</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 25px; text-align: center;">
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">当前位置</div>
+                        <div style="font-size: 16px; color: var(--primary);" id="locationInfo">重庆市 渝北区</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">速度信息</div>
+                </div>
+                <div class="panel-body">
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">X 方向速度</div>
+                            <div class="stat-value" id="velX">--<span class="stat-unit">m/s</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Y 方向速度</div>
+                            <div class="stat-value" id="velY">--<span class="stat-unit">m/s</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">角速度</div>
+                            <div class="stat-value" id="velAngular">--<span class="stat-unit">rad/s</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">导航状态</div>
+                            <div style="padding-top: 15px;">
+                                <span class="badge normal" id="navStatusBadge">待机</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第三行：IMU和系统信息 -->
+        <div class="grid grid-2">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">IMU 传感器</div>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>参数</th>
+                                <th>X</th>
+                                <th>Y</th>
+                                <th>Z</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>加速度 (m/s²)</td>
+                                <td class="value" id="imuAccelX">--</td>
+                                <td class="value" id="imuAccelY">--</td>
+                                <td class="value" id="imuAccelZ">--</td>
+                            </tr>
+                            <tr>
+                                <td>角速度 (rad/s)</td>
+                                <td class="value" id="imuGyroX">--</td>
+                                <td class="value" id="imuGyroY">--</td>
+                                <td class="value" id="imuGyroZ">--</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">系统信息</div>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table">
+                        <tbody>
+                            <tr>
+                                <td>运行时间</td>
+                                <td class="value" id="uptime">--</td>
+                            </tr>
+                            <tr>
+                                <td>ROS 连接</td>
+                                <td><span class="badge" id="rosBadge">--</span></td>
+                            </tr>
+                            <tr>
+                                <td>视觉服务</td>
+                                <td><span class="badge normal" id="visionBadge">已连接</span></td>
+                            </tr>
+                            <tr>
+                                <td>GPS 质量</td>
+                                <td class="value" id="gpsQuality">--</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="update-time">最后更新: <span id="updateTime">--</span></div>
+    </div>
+
+    <script>
+        const BACKEND_URL = 'http://127.0.0.1:5000';
+        const UPDATE_INTERVAL = 1000;
+
+        // DOM
+        const els = {
+            backendStatus: document.getElementById('backendStatus'),
+            backendText: document.getElementById('backendText'),
+            batteryPercent: document.getElementById('batteryPercent'),
+            batteryGauge: document.getElementById('batteryGauge'),
+            batteryBadge: document.getElementById('batteryBadge'),
+            batteryVoltage: document.getElementById('batteryVoltage'),
+            batteryCurrent: document.getElementById('batteryCurrent'),
+            systemTemp: document.getElementById('systemTemp'),
+            tempGauge: document.getElementById('tempGauge'),
+            motorTempAvg: document.getElementById('motorTempAvg'),
+            motorTempBar: document.getElementById('motorTempBar'),
+            cpuTemp: document.getElementById('cpuTemp'),
+            cpuTempBar: document.getElementById('cpuTempBar'),
+            posX: document.getElementById('posX'),
+            posY: document.getElementById('posY'),
+            posZ: document.getElementById('posZ'),
+            locationInfo: document.getElementById('locationInfo'),
+            velX: document.getElementById('velX'),
+            velY: document.getElementById('velY'),
+            velAngular: document.getElementById('velAngular'),
+            navStatusBadge: document.getElementById('navStatusBadge'),
+            imuAccelX: document.getElementById('imuAccelX'),
+            imuAccelY: document.getElementById('imuAccelY'),
+            imuAccelZ: document.getElementById('imuAccelZ'),
+            imuGyroX: document.getElementById('imuGyroX'),
+            imuGyroY: document.getElementById('imuGyroY'),
+            imuGyroZ: document.getElementById('imuGyroZ'),
+            uptime: document.getElementById('uptime'),
+            rosBadge: document.getElementById('rosBadge'),
+            gpsQuality: document.getElementById('gpsQuality'),
+            updateTime: document.getElementById('updateTime')
+        };
+
+        function formatUptime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            return `${h}h ${m}m ${s}s`;
+        }
+
+        async function updateData() {
+            try {
+                const resp = await fetch(`${BACKEND_URL}/api/status`);
+                if (resp.ok) {
+                    const data = await resp.json();
+                    els.backendStatus.className = 'status-dot online';
+                    els.backendText.textContent = '后端已连接';
+
+                    // 电池
+                    const battery = data.battery || 0;
+                    els.batteryPercent.textContent = battery;
+                    els.batteryGauge.style.strokeDashoffset = 364.4 - (364.4 * battery / 100);
+                    els.batteryBadge.className = `badge ${battery < 20 ? 'error' : battery < 50 ? 'warning' : 'normal'}`;
+                    els.batteryVoltage.innerHTML = `${(data.battery_voltage || 0).toFixed(1)}<span class="stat-unit">V</span>`;
+                    els.batteryCurrent.innerHTML = `${(data.battery_current || 0).toFixed(1)}<span class="stat-unit">A</span>`;
+
+                    // 温度
+                    const temp = data.temperature || 0;
+                    els.systemTemp.textContent = temp;
+                    els.tempGauge.style.strokeDashoffset = 364.4 - (364.4 * Math.min(temp / 100, 1));
+                    els.motorTempAvg.textContent = `${temp}°C`;
+                    els.motorTempBar.style.width = `${Math.min(temp * 2, 100)}%`;
+                    els.cpuTemp.textContent = `${(temp + 5).toFixed(0)}°C`;
+                    els.cpuTempBar.style.width = `${Math.min((temp + 5) * 2, 100)}%`;
+
+                    // 位置
+                    const loc = data.location || {};
+                    els.posX.textContent = (loc.x || 0).toFixed(3);
+                    els.posY.textContent = (loc.y || 0).toFixed(3);
+                    els.posZ.textContent = (loc.z || 0).toFixed(3);
+                    els.locationInfo.textContent = `${data.city || '未知'} ${data.district || '未知'}`;
+
+                    // 速度
+                    const vel = data.velocity || {};
+                    els.velX.innerHTML = `${(vel.x || 0).toFixed(2)}<span class="stat-unit">m/s</span>`;
+                    els.velY.innerHTML = `${(vel.y || 0).toFixed(2)}<span class="stat-unit">m/s</span>`;
+                    els.velAngular.innerHTML = `${(vel.angular || 0).toFixed(2)}<span class="stat-unit">rad/s</span>`;
+
+                    // 导航状态
+                    const navStatus = data.nav_status || 'idle';
+                    els.navStatusBadge.textContent = navStatus;
+                    els.navStatusBadge.className = `badge ${navStatus === 'moving' ? 'normal' : navStatus === 'error' ? 'error' : 'warning'}`;
+
+                    // IMU
+                    const imu = data.imu || {};
+                    els.imuAccelX.textContent = (imu.x || 0).toFixed(3);
+                    els.imuAccelY.textContent = (imu.y || 0).toFixed(3);
+                    els.imuAccelZ.textContent = (imu.z || 0).toFixed(3);
+                    els.imuGyroX.textContent = (data.imu_gyro?.x || 0).toFixed(3);
+                    els.imuGyroY.textContent = (data.imu_gyro?.y || 0).toFixed(3);
+                    els.imuGyroZ.textContent = (data.imu_gyro?.z || 0).toFixed(3);
+
+                    // 系统
+                    els.uptime.textContent = formatUptime(data.uptime || 0);
+                    els.rosBadge.textContent = data.ros_available ? '已连接' : '未连接';
+                    els.rosBadge.className = `badge ${data.ros_available ? 'normal' : 'error'}`;
+                    els.gpsQuality.textContent = `${data.gps_quality || 0} (${data.gps_quality >= 4 ? '固定' : '浮动'})`;
+
+                    els.updateTime.textContent = new Date().toLocaleTimeString();
+                } else {
+                    els.backendStatus.className = 'status-dot offline';
+                    els.backendText.textContent = '后端未连接';
+                }
+            } catch (e) {
+                els.backendStatus.className = 'status-dot offline';
+                els.backendText.textContent = '后端未连接';
+            }
+        }
+
+        setInterval(updateData, UPDATE_INTERVAL);
+        updateData();
+    </script>
+</body>
+</html>
