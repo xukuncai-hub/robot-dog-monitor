@@ -22,6 +22,6 @@ venv/
 env/
 robot_env/
 
-# Generated documents
-*.docx
-*.pdf
+# Generated tutorial (at root)
+/机器狗项目开发与使用教程.docx
+/机器狗项目开发与使用教程.pdf
